@@ -19,7 +19,7 @@ DEFAULT_MODELS = {
     "github": "gpt-4o-mini",
     "gemini": "gemini-2.5-flash-lite",
     "groq": "openai/gpt-oss-120b",
-    "openrouter": "google/gemini-2.5-flash-lite",
+    "openrouter": "openrouter/free",
     "cloudflare": "@cf/meta/llama-3.1-8b-instruct",
 }
 
@@ -169,7 +169,7 @@ class ModelClient:
                 base_url="https://openrouter.ai/api/v1",
                 api_key=api_key,
             )
-            self.model_name = resolved_model or "google/gemini-2.5-flash-lite"
+            self.model_name = resolved_model or "openrouter/free"
         else:
             raise ValueError(f"Unknown provider: {self.provider}")
 

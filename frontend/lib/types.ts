@@ -116,8 +116,8 @@ export const BYOK_PROVIDERS: ReadonlyArray<{
   {
     id: "openrouter",
     label: "OpenRouter",
-    defaultModel: "google/gemini-2.5-flash-lite",
-    keyHint: "Supports :free models",
+    defaultModel: "openrouter/free",
+    keyHint: "Auto-routes to available :free models",
     keyUrl: "https://openrouter.ai/keys",
   },
 ];
