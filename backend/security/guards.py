@@ -298,7 +298,9 @@ _PROVIDER_KEY_MAP: dict[str, str] = {
     "github":     "GITHUB_TOKEN",
     "openai":     "OPENAI_API_KEY",
     "gemini":     "GEMINI_API_KEY",
+    "groq":       "GROQ_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
+    "cloudflare": "CLOUDFLARE_API_TOKEN",
 }
 
 # Always-checked vars (not provider-specific)
@@ -316,8 +318,8 @@ _HARDCODED_SECRET_PATTERNS: list[re.Pattern] = [
 
 # Env vars that should NOT appear in source code as literals
 _SECRET_ENV_NAMES: set[str] = {
-    "GITHUB_TOKEN", "OPENAI_API_KEY", "GEMINI_API_KEY",
-    "OPENROUTER_API_KEY", "AZURE_SEARCH_KEY",
+    "GITHUB_TOKEN", "OPENAI_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY",
+    "OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN", "AZURE_SEARCH_KEY",
 }
 
 

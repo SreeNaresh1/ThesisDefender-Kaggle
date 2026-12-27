@@ -84,6 +84,44 @@ export function getScoreColor(score: number): string {
   return SCORE_COLORS[81];
 }
 
+export type ByokProvider = "gemini" | "groq" | "openrouter";
+
+export interface ByokConfig {
+  provider: ByokProvider;
+  apiKey: string;
+  modelName?: string;
+}
+
+export const BYOK_PROVIDERS: ReadonlyArray<{
+  id: ByokProvider;
+  label: string;
+  defaultModel: string;
+  keyHint: string;
+  keyUrl: string;
+}> = [
+  {
+    id: "gemini",
+    label: "Gemini",
+    defaultModel: "gemini-2.5-flash-lite",
+    keyHint: "Free tier via Google AI Studio",
+    keyUrl: "https://aistudio.google.com/apikey",
+  },
+  {
+    id: "groq",
+    label: "Groq",
+    defaultModel: "openai/gpt-oss-120b",
+    keyHint: "Free tier, fast inference",
+    keyUrl: "https://console.groq.com/keys",
+  },
+  {
+    id: "openrouter",
+    label: "OpenRouter",
+    defaultModel: "google/gemini-2.5-flash-lite",
+    keyHint: "Supports :free models",
+    keyUrl: "https://openrouter.ai/keys",
+  },
+];
+
 export function getScoreLabel(score: number): string {
   if (score <= 20) return "Collapsed";
   if (score <= 40) return "Fragile";

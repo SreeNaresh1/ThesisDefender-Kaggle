@@ -2,15 +2,26 @@ from fastapi import APIRouter, Request
 from datetime import datetime, timezone
 import time
 
+from config import settings
+
 router = APIRouter()
 
 @router.get("")
 async def get_health(request: Request):
     app = request.app
+    model_client = getattr(app.state, "model_client", None)
+    available_providers = getattr(
+        model_client,
+        "available_providers",
+        [model_client.provider] if model_client and hasattr(model_client, "provider") else [],
+    )
     return {
         "status": "ok",
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "model_provider": app.state.model_client.provider if hasattr(app.state, "model_client") else "unknown",
+        "model_provider": model_client.provider if model_client and hasattr(model_client, "provider") else "unknown",
+        "available_providers": available_providers,
+        "eco_mode": settings.ECO_MODE,
+        "cache_enabled": settings.CACHE_ENABLED,
         "foundry_iq_available": getattr(app.state, "foundry_client", None) is not None
     }
 

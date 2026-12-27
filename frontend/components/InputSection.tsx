@@ -1,18 +1,27 @@
 import { useState, useEffect } from "react";
+import { BYOK_PROVIDERS, ByokConfig, ByokProvider } from "../lib/types";
 
 interface InputSectionProps {
   onSubmit: (argument: string) => void;
   isLoading: boolean;
+  byok: ByokConfig;
+  onByokChange: (next: ByokConfig) => void;
 }
 
 type Mode = "steelman" | "attack" | "weakest";
 
-export default function InputSection({ onSubmit, isLoading }: InputSectionProps) {
+export default function InputSection({ onSubmit, isLoading, byok, onByokChange }: InputSectionProps) {
   const [text, setText] = useState("");
   const [activeMode, setActiveMode] = useState<Mode>("steelman");
   const [wordCount, setWordCount] = useState(0);
   const [sentenceCount, setSentenceCount] = useState(0);
   const [healthScore, setHealthScore] = useState(0);
+  const [showByok, setShowByok] = useState(false);
+  const [revealKey, setRevealKey] = useState(false);
+
+  const activeProvider =
+    BYOK_PROVIDERS.find((p) => p.id === byok.provider) ?? BYOK_PROVIDERS[0];
+  const hasCustomKey = byok.apiKey.trim().length > 0;
 
   useEffect(() => {
     const words = text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
@@ -131,6 +140,127 @@ export default function InputSection({ onSubmit, isLoading }: InputSectionProps)
               {example}
             </button>
           ))}
+        </div>
+
+        {/* Optional BYOK (Bring Your Own Key) */}
+        <div className="rounded-md border border-steel bg-slate/60 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowByok((prev) => !prev)}
+            className="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate transition-colors"
+            aria-expanded={showByok}
+          >
+            <div className="flex items-center gap-2 font-mono text-xs tracking-wide">
+              <span className={hasCustomKey ? "text-sage" : "text-amber"}>
+                {hasCustomKey ? "●" : "○"}
+              </span>
+              <span className="text-warm-white">
+                Use your own API key <span className="text-ghost">(optional)</span>
+              </span>
+              {hasCustomKey && (
+                <span className="ml-1 px-2 py-0.5 rounded border border-sage/40 bg-sage/10 text-sage text-[10px] uppercase">
+                  {activeProvider.label} active
+                </span>
+              )}
+            </div>
+            <span className="font-mono text-xs text-ghost">
+              {showByok ? "Hide −" : "Configure +"}
+            </span>
+          </button>
+
+          {showByok && (
+            <div className="px-4 pb-4 pt-3 border-t border-steel/70 flex flex-col gap-3">
+              <div className="flex flex-wrap gap-2">
+                {BYOK_PROVIDERS.map((provider) => {
+                  const selected = byok.provider === provider.id;
+                  return (
+                    <button
+                      key={provider.id}
+                      type="button"
+                      disabled={isLoading}
+                      onClick={() =>
+                        onByokChange({
+                          ...byok,
+                          provider: provider.id as ByokProvider,
+                          modelName: "",
+                        })
+                      }
+                      className={`px-3 py-1.5 rounded border font-mono text-xs transition-colors ${
+                        selected
+                          ? "border-amber bg-amber/10 text-amber"
+                          : "border-steel text-ghost hover:border-amber/50 hover:text-warm-white"
+                      }`}
+                    >
+                      {provider.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-grow">
+                  <input
+                    type={revealKey ? "text" : "password"}
+                    value={byok.apiKey}
+                    disabled={isLoading}
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(e) =>
+                      onByokChange({ ...byok, apiKey: e.target.value })
+                    }
+                    placeholder={`Paste your ${activeProvider.label} API key`}
+                    className="w-full px-3 py-2 pr-16 rounded border border-steel bg-ink text-warm-white font-mono text-xs placeholder-ghost/50 focus:outline-none focus:border-amber"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setRevealKey((r) => !r)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[10px] uppercase text-ghost hover:text-amber px-1.5 py-0.5"
+                  >
+                    {revealKey ? "Hide" : "Show"}
+                  </button>
+                </div>
+
+                {hasCustomKey && (
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => onByokChange({ ...byok, apiKey: "" })}
+                    className="px-3 py-2 rounded border border-steel font-mono text-xs text-ghost hover:border-ember hover:text-ember transition-colors"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              <input
+                type="text"
+                value={byok.modelName || ""}
+                disabled={isLoading}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) =>
+                  onByokChange({ ...byok, modelName: e.target.value })
+                }
+                placeholder={`Model (optional, default: ${activeProvider.defaultModel})`}
+                className="w-full px-3 py-2 rounded border border-steel bg-ink text-warm-white font-mono text-xs placeholder-ghost/50 focus:outline-none focus:border-amber"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-ghost">
+                <span>
+                  {activeProvider.keyHint} ·{" "}
+                  <a
+                    href={activeProvider.keyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-amber hover:underline"
+                  >
+                    Get a free key →
+                  </a>
+                </span>
+                <span>Sent only with your request · never stored on our server.</span>
+              </div>
+            </div>
+          )}
         </div>
 
         <button

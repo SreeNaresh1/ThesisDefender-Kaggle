@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducer, useRef, useEffect } from "react";
-import { AnalysisStatus, ArgumentAnalysis } from "../lib/types";
+import { AnalysisStatus, ArgumentAnalysis, ByokConfig } from "../lib/types";
 import { startAnalysis, getJobStatus, getResult, ApiError } from "../lib/api";
 
 type Phase = "idle" | "submitting" | "polling" | "complete" | "error";
@@ -114,11 +114,16 @@ export function useAnalysis() {
     return cleanup;
   }, [state.phase, state.jobId]);
 
-  const analyze = async (argument: string) => {
+  const analyze = async (argument: string, byok?: ByokConfig | null) => {
     dispatch({ type: "START_SUBMIT" });
     try {
-      const { job_id } = await startAnalysis(argument);
-      dispatch({ type: "JOB_CREATED", jobId: job_id });
+      const created = await startAnalysis(argument, byok);
+      if (created.status === "complete") {
+        const result = await getResult(created.job_id);
+        dispatch({ type: "COMPLETE", result });
+      } else {
+        dispatch({ type: "JOB_CREATED", jobId: created.job_id });
+      }
     } catch (err: any) {
       dispatch({ type: "ERROR", error: err.message || "Failed to start analysis" });
     }

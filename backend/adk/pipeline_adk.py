@@ -62,6 +62,8 @@ async def run_analysis_adk(
     argument: str,
     model_client,
     queue: JobQueue,
+    cache_key: str | None = None,
+    cache_ttl_seconds: int = 86400,
 ) -> None:
     """
     Execute the ThesisDefender analysis pipeline via Google ADK.
@@ -188,6 +190,8 @@ async def run_analysis_adk(
             current_step=4,
             current_step_label="Complete",
         )
+        if cache_key and hasattr(queue, "set_cached_result"):
+            await queue.set_cached_result(cache_key, analysis, ttl_seconds=cache_ttl_seconds)
 
         logger.info(
             "[ADK Pipeline] Job %s complete in %.1fs — score=%d.",

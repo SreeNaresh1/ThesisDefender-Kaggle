@@ -1,5 +1,7 @@
+import hashlib
 import json
 import logging
+import time
 from typing import Optional
 import redis.asyncio as aioredis
 from datetime import datetime, timezone
@@ -8,11 +10,19 @@ from models.schemas import AnalysisJob, ArgumentAnalysis
 
 logger = logging.getLogger(__name__)
 
+MAX_MEMORY_CACHE_ENTRIES = 500
+
+def compute_argument_cache_key(argument: str, mode: str = "standard") -> str:
+    normalized = " ".join(argument.strip().lower().split())
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+    return f"cache:analysis:v1:{mode}:{digest}"
+
 class JobQueue:
     def __init__(self, redis_url: str):
         self.redis_url = redis_url
         self.redis = None
         self.in_memory_store = {}
+        self.in_memory_cache: dict[str, tuple[float, str]] = {}
 
     async def connect(self):
         try:
@@ -25,6 +35,48 @@ class JobQueue:
     async def close(self):
         if self.redis:
             await self.redis.close()
+
+    async def get_cached_result(self, cache_key: str) -> Optional[ArgumentAnalysis]:
+        data = None
+        if self.redis:
+            try:
+                data = await self.redis.get(cache_key)
+            except Exception:
+                pass
+
+        if data is None:
+            entry = self.in_memory_cache.get(cache_key)
+            if entry:
+                expires_at, payload = entry
+                if expires_at == 0.0 or expires_at > time.monotonic():
+                    data = payload
+                else:
+                    self.in_memory_cache.pop(cache_key, None)
+
+        if data:
+            try:
+                return ArgumentAnalysis.model_validate_json(data)
+            except Exception:
+                return None
+        return None
+
+    async def set_cached_result(self, cache_key: str, result: ArgumentAnalysis, ttl_seconds: int = 86400) -> None:
+        payload = result.model_dump_json()
+        if self.redis:
+            try:
+                if ttl_seconds > 0:
+                    await self.redis.setex(cache_key, ttl_seconds, payload)
+                else:
+                    await self.redis.set(cache_key, payload)
+                return
+            except Exception:
+                pass
+
+        if len(self.in_memory_cache) >= MAX_MEMORY_CACHE_ENTRIES:
+            oldest_key = next(iter(self.in_memory_cache))
+            self.in_memory_cache.pop(oldest_key, None)
+        expires_at = (time.monotonic() + ttl_seconds) if ttl_seconds > 0 else 0.0
+        self.in_memory_cache[cache_key] = (expires_at, payload)
 
     async def create_job(self, job: AnalysisJob) -> str:
         if self.redis:

@@ -1,4 +1,4 @@
-import { AnalysisJob, ArgumentAnalysis } from "./types";
+import { AnalysisJob, ArgumentAnalysis, ByokConfig } from "./types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -9,10 +9,24 @@ export class ApiError extends Error {
   }
 }
 
-export async function startAnalysis(argument: string): Promise<{ job_id: string }> {
+export async function startAnalysis(
+  argument: string,
+  byok?: ByokConfig | null
+): Promise<{ job_id: string; status?: string; cached?: boolean }> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const trimmedKey = byok?.apiKey?.trim();
+  if (trimmedKey && byok) {
+    headers["X-API-Key"] = trimmedKey;
+    headers["X-Model-Provider"] = byok.provider;
+    const trimmedModel = byok.modelName?.trim();
+    if (trimmedModel) {
+      headers["X-Model-Name"] = trimmedModel;
+    }
+  }
+
   const res = await fetch(`${BASE}/api/analyze`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({ argument }),
   });
   if (!res.ok) {

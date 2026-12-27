@@ -117,8 +117,9 @@ class OrchestratorAgent(BaseAgent):
             SYSTEM_PROMPT_ORCHESTRATOR,
             f"Argument to analyze:\n\n{argument}",
             temperature=0.1,
-            max_tokens=1000,
+            max_tokens=1200,
             schema_class=ArgumentStructure,
+            role="orchestrator",
         )
 
         ctx.session.state[STATE_STRUCTURE] = structure
@@ -191,8 +192,9 @@ class DefenseCounselAgent(BaseAgent):
             SYSTEM_PROMPT_DEFENSE,
             build_defense_user_prompt(argument, structure),
             temperature=0.3,
-            max_tokens=1000,
+            max_tokens=1800,
             schema_class=DefenseOutput,
+            role="defense",
         )
 
         ctx.session.state[STATE_DEFENSE] = defense
@@ -282,8 +284,9 @@ class ProsecutorAgent(BaseAgent):
             SYSTEM_PROMPT_PROSECUTOR,
             prosecutor_prompt,
             temperature=0.3,
-            max_tokens=1000,
+            max_tokens=1800,
             schema_class=AttackOutput,
+            role="prosecutor",
         )
 
         ctx.session.state[STATE_ATTACK] = attack
@@ -335,8 +338,9 @@ class JudgeAgent(BaseAgent):
             SYSTEM_PROMPT_JUDGE,
             build_judge_user_prompt(argument, structure, defense, attack),
             temperature=0.0,
-            max_tokens=1000,
+            max_tokens=2200,
             schema_class=VerdictOutput,
+            role="judge",
         )
 
         ctx.session.state[STATE_VERDICT] = verdict
